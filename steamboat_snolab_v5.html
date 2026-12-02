@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251f">
+<title>Steamboat SnowLab 5</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1513;--panel:#14231f;--panel2:#1b3029;--ink:#f1f5ef;--muted:#a9bbb1;--line:#294238;--green:#83d6a4;--amber:#f0c477;--red:#f08b7e}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#10251f,#0b1513 55%);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1050px;margin:auto;padding:22px 16px 48px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}.eyebrow{color:var(--green);font-weight:700;letter-spacing:.15em;font-size:11px}.title{font-size:clamp(27px,5vw,42px);font-weight:850;letter-spacing:-.04em;margin:2px 0}.sub,.muted,small{color:var(--muted)}button,select{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 13px;font:inherit}button{cursor:pointer}button:disabled{opacity:.6;cursor:wait}button.primary{background:var(--green);color:#10251f;border:0;font-weight:800}.status{font-size:12px;color:var(--muted);margin:12px 0 18px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.elevation-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}.metric-label{font-size:12px;color:var(--muted)}.metric{font-size:clamp(25px,4vw,34px);font-weight:800;letter-spacing:-.04em;margin:4px 0}.section{margin-top:18px}.section h2{font-size:18px;margin:0 0 10px}.wide{grid-column:span 2}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}.day{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 7px;text-align:center}.day b{display:block;font-size:13px}.day .snow{font-size:18px;font-weight:800;margin:6px 0 0}.day small{font-size:11px;display:block}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pill{border-radius:99px;padding:7px 11px;font-size:13px}.pill[aria-pressed=true]{background:var(--green);color:#10251f;border-color:var(--green);font-weight:800}.callout{border-left:3px solid var(--green);padding:10px 13px;background:#172a23;border-radius:0 12px 12px 0}.links{display:flex;flex-wrap:wrap;gap:12px}.links a{color:var(--green);text-decoration:none}.links a:hover{text-decoration:underline}.footer{font-size:12px;color:var(--muted);margin-top:20px}.error{color:var(--amber)}.hourly{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.hour{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.hour strong{display:block;font-size:14px}.hour .big{font-size:18px;font-weight:800;margin:4px 0}.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:11px;color:var(--muted)}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.advisory{display:grid;gap:9px}.advisory-row{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:7px 0}.advisory-row:last-child{border:0}.good{color:var(--green)}.caution{color:var(--amber)}
+.wins{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.win{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}.win .metric{margin:2px 0 0}.win .range{font-size:13px;color:var(--muted)}.win .tag.good{border-color:var(--green)}.win .tag.caution{border-color:var(--amber)}.tablewrap{overflow-x:auto;margin-top:6px}table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600;font-size:12px}td small{display:block;font-size:11px}tr:last-child td{border-bottom:0}details{margin-top:12px}summary{cursor:pointer;color:var(--green);font-weight:700}details p{color:var(--muted);font-size:13px;margin:8px 0 0}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.elevation-grid{grid-template-columns:1fr}.days{grid-template-columns:repeat(4,1fr)}.hourly{grid-template-columns:repeat(3,1fr)}.wide{grid-column:span 2}.wins{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:430px){.days{grid-template-columns:repeat(2,1fr)}.hourly{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+ <div><div class="eyebrow">COLORADO · MOUNT WERNER · VERSION 5</div><div class="title">STEAMBOAT SNOWLAB</div><div class="sub">Multi-model mountain weather, snowfall ranges & daily planning</div></div>
+ <div class="controls"><button id="units" class="pill" aria-pressed="false">°F / inches</button><button id="refresh" class="primary">↻ Refresh forecast</button></div>
+</header>
+<div class="status" id="updated">Connecting to free Open-Meteo forecast…</div>
+
+<section class="section">
+ <h2>On-mountain conditions by elevation</h2>
+ <div class="elevation-grid">
+  <article class="card"><div class="metric-label">BASE · approx. 6,900 ft</div><div class="metric" id="baseTemp">—</div><div class="muted" id="baseFeels">Loading…</div><div class="tag" id="baseSky">Weather —</div></article>
+  <article class="card"><div class="metric-label">MID-MOUNTAIN · approx. 9,528 ft</div><div class="metric" id="midTemp">—</div><div class="muted" id="midFeels">Loading…</div><div class="tag" id="midSky">Weather —</div></article>
+  <article class="card"><div class="metric-label">SUMMIT · approx. 10,568 ft</div><div class="metric" id="peakTemp">—</div><div class="muted" id="peakFeels">Loading…</div><div class="tag" id="peakSky">Weather —</div></article>
+ </div>
+</section>
+
+<section class="section card">
+ <div class="top" style="align-items:flex-start;margin-bottom:10px">
+  <div><h2 style="margin:0" id="outlookTitle">Snowfall outlook</h2><div class="muted" style="font-size:12px" id="outlookSub">Likely amount with a low–high range, combined from several weather models.</div></div>
+  <div class="controls" id="elevSel">
+   <button class="pill" data-elev="peak" aria-pressed="true">Summit</button>
+   <button class="pill" data-elev="mid" aria-pressed="false">Mid-mountain</button>
+  </div>
+ </div>
+ <div class="wins" id="wins"><div class="muted">Loading…</div></div>
+ <p class="muted" style="font-size:12px;margin:10px 0 0">“Likely” is the average across models. The range is the 10th–90th percentile of ensemble members (a low-end to high-end scenario), so a storm that shows up in only a few members is not hidden. Totals are model estimates, not measured snow.</p>
+</section>
+
+<section class="section grid">
+ <article class="card"><div class="metric-label">Summit wind</div><div class="metric" id="wind">—</div><div class="muted" id="gust">Gusts —</div></article>
+ <article class="card"><div class="metric-label">Freezing level</div><div class="metric" id="fl">—</div><div class="muted" id="flSub">Rain/snow line</div></article>
+ <article class="card"><div class="metric-label">Peak visibility</div><div class="metric" id="visibility">—</div><div class="muted">Current model estimate</div></article>
+ <article class="card"><div class="metric-label">Forecast sources</div><div class="metric" id="srcCount">—</div><div class="muted" id="srcSub">Weather models</div></article>
+</section>
+
+<section class="section card">
+ <h2>Daily snowfall forecast</h2>
+ <div class="muted" style="font-size:12px;margin-bottom:12px" id="daysSub">Likely daily snowfall (low–high across models) for the selected elevation. Calendar days, Mountain Time.</div>
+ <div class="days" id="days"><div class="muted">Loading…</div></div>
+</section>
+
+<section class="section card">
+ <h2>Model comparison</h2>
+ <div class="muted" style="font-size:12px">Snowfall totals from each model at the selected elevation, adjusted for Colorado snow-to-liquid ratios. Smaller grey figures show Open-Meteo’s default 7:1 snowfall for the same model.</div>
+ <div class="tablewrap"><table id="models"><tbody><tr><td class="muted">Loading…</td></tr></tbody></table></div>
+ <details>
+  <summary>How SnowLab 5 estimates snowfall</summary>
+  <p><b>Why v4 read low:</b> Open-Meteo’s built-in snowfall field converts water to snow at a fixed 7:1 ratio. Cold Colorado storms often fall at 12:1 to 18:1 or more, so the same precipitation can produce roughly double the snow depth.</p>
+  <p><b>What v5 does:</b> it takes each model’s liquid-equivalent snow and applies a temperature-based ratio (about 8:1 near freezing up to about 20:1 in very cold air). It queries GFS/HRRR, ECMWF, ICON and GEM separately, plus the GFS and ECMWF ensembles (about 80 members) to build the low–high range.</p>
+  <p><b>Locations:</b> mid-mountain and summit forecasts now use points near the Storm Peak / Mt Werner ridge rather than the base area, and the base uses the Gondola Square area. Weather models have grid cells of several miles, so these are elevation-adjusted estimates, not pinpoint predictions.</p>
+  <p><b>Limits:</b> this is still a free-data estimate. Commercial services such as OpenSnow use proprietary blending, local calibration and forecaster judgment that this page can’t reproduce. Treat the range as the honest answer, and check the resort’s reported snowfall.</p>
+ </details>
+</section>
+
+<section class="section card">
+ <h2>Next hours on the mountain</h2>
+ <div class="muted" style="font-size:12px;margin-bottom:12px" id="hourSub">Temperature, wind, precipitation chance and snowfall outlook, every 3 hours.</div>
+ <div class="hourly" id="hourly"><div class="muted">Loading…</div></div>
+</section>
+
+<section class="section two">
+ <article class="card">
+  <h2>Daily mountain outlook</h2>
+  <div id="assessment" class="callout">Building your forecast summary…</div>
+  <div class="advisory" style="margin-top:10px">
+   <div class="advisory-row"><span class="muted">Wind exposure</span><strong id="windRisk">—</strong></div>
+   <div class="advisory-row"><span class="muted">Fresh snow potential</span><strong id="snowRisk">—</strong></div>
+   <div class="advisory-row"><span class="muted">Visibility outlook</span><strong id="visRisk">—</strong></div>
+   <div class="advisory-row"><span class="muted">Model agreement</span><strong id="agreeRisk">—</strong></div>
+  </div>
+ </article>
+ <article class="card">
+  <h2>Riding conditions guide</h2>
+  <div class="controls" id="focus">
+   <button class="pill" data-focus="fresh" aria-pressed="true">Fresh snow</button>
+   <button class="pill" data-focus="groomers" aria-pressed="false">Groomers</button>
+   <button class="pill" data-focus="wind" aria-pressed="false">Wind & visibility</button>
+   <button class="pill" data-focus="all" aria-pressed="false">All-mountain</button>
+  </div>
+  <p id="advice" class="callout">For fresh snow, check overnight accumulation, wind redistribution and the resort's morning report. Snowfall forecasts alone don't tell you how much soft snow will remain on open runs.</p>
+ </article>
+</section>
+
+<section class="section card" id="resort-operations">
+ <div class="top" style="align-items:flex-start">
+  <div><h2 style="margin:0">Live lifts & trails</h2><div class="muted" style="font-size:12px">Official Steamboat mountain report · operational status may change during the day</div></div>
+  <button id="refreshReport" class="pill">↻ Reload report</button>
+ </div>
+ <div class="controls" style="margin:12px 0">
+  <span class="tag" id="reportUpdated">Report loads from Steamboat</span>
+  <a class="tag" href="https://www.steamboat.com/the-mountain/mountain-report" target="_blank" rel="noopener">Open full report ↗</a>
+ </div>
+ <iframe id="resortReport" title="Steamboat official live lift and trail report" src="https://www.steamboat.com/the-mountain/mountain-report" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;height:760px;border:1px solid var(--line);border-radius:14px;background:#fff"></iframe>
+ <p class="muted" style="font-size:12px;margin-bottom:0">If the resort blocks embedded viewing on your device, use “Open full report” above. The resort’s own report and Steamboat/Ikon app are the authoritative sources for lift and trail status.</p>
+</section>
+
+<section class="section card">
+ <h2>Before you head out</h2>
+ <div class="two">
+  <div>
+   <div class="advisory-row"><span>Lift & trail status</span><a href="https://www.steamboat.com/the-mountain/mountain-report" target="_blank" rel="noopener">Official report ↗</a></div>
+   <div class="advisory-row"><span>Live mountain views</span><a href="https://www.steamboat.com/the-mountain/webcams" target="_blank" rel="noopener">Webcams ↗</a></div>
+   <div class="advisory-row"><span>Trail map</span><a href="https://www.steamboat.com/the-mountain/trail-maps" target="_blank" rel="noopener">Trail map ↗</a></div>
+  </div>
+  <div>
+   <div class="advisory-row"><span>Mountain forecast</span><a href="https://opensnow.com/" target="_blank" rel="noopener">OpenSnow ↗</a></div>
+   <div class="advisory-row"><span>Weather models & radar</span><a href="https://www.windy.com/" target="_blank" rel="noopener">Windy ↗</a></div>
+   <div class="advisory-row"><span>Road conditions</span><a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip ↗</a></div>
+  </div>
+ </div>
+ <p class="muted" style="font-size:12px;margin-bottom:0">Check official lift status, grooming, closures, patrol notices and road conditions before travelling. This dashboard does not replace resort operations updates or avalanche advisories.</p>
+</section>
+<div class="footer">Forecast data: Open-Meteo free forecast and ensemble APIs (GFS/HRRR, ECMWF, ICON, GEM). Snowfall uses a temperature-based snow-to-liquid ratio and is a forecast estimate, not observed snow depth. Local weather can vary sharply across the mountain. Refresh manually for the latest forecast; this page does not provide background alerts.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const TZ='America/Denver';
+const points={
+ base:{lat:40.4572,lon:-106.8045,elevation:2103,label:'Base',ft:'6,900'},
+ mid:{lat:40.4531,lon:-106.7713,elevation:2904,label:'Mid-mountain',ft:'9,528'},
+ peak:{lat:40.4545,lon:-106.7690,elevation:3221,label:'Summit',ft:'10,568'}
+};
+const DET=[
+ {id:'gfs_seamless',label:'GFS / HRRR'},
+ {id:'ecmwf_ifs025',label:'ECMWF'},
+ {id:'icon_seamless',label:'ICON'},
+ {id:'gem_seamless',label:'GEM (Canada)'}
+];
+const ENS=[
+ {id:'gfs025',label:'GFS ensemble'},
+ {id:'ecmwf_ifs025',label:'ECMWF ensemble'}
+];
+const WINS=[
+ {h:24,label:'Next 24 hours'},
+ {h:48,label:'Next 48 hours'},
+ {h:120,label:'Next 5 days'},
+ {h:168,label:'Next 7 days'}
+];
+let metric=false,focus='fresh',elev='peak',S=null,A=null;
+const advice={
+ fresh:'Check overnight snowfall, timing, wind direction and the resort’s morning snow report. Strong winds can move snow away from exposed ridges and load leeward areas. Forecast snowfall is not the same as fresh snow on every run.',
+ groomers:'Look for the resort grooming report and overnight temperatures. Groomed surfaces can change quickly with sun, traffic, temperature and freeze-thaw cycles. Early runs are often firmer; exposed slopes may soften sooner.',
+ wind:'Compare summit wind and gusts, then check webcams for visibility. Wind can make exposed lifts and ridgelines uncomfortable or affect lift operations. Flat light and snowfall can make terrain harder to read.',
+ all:'Compare conditions across elevations: the base can be warm while the upper mountain is below freezing. Check wind, visibility, precipitation, open lifts, trail grooming and resort notices before choosing terrain.'
+};
+
+/* ---------- formatting ---------- */
+function temp(c){return metric?`${Math.round(c)}°C`:`${Math.round(c*9/5+32)}°F`}
+function speed(kmh){return metric?`${Math.round(kmh)} km/h`:`${Math.round(kmh*.621371)} mph`}
+function distance(m){return metric?`${(m/1000).toFixed(1)} km`:`${(m/1609.34).toFixed(1)} mi`}
+function height(m){return metric?`${(Math.round(m/10)*10).toLocaleString()} m`:`${(Math.round(m*3.28084/100)*100).toLocaleString()} ft`}
+function snowVal(cm){
+ if(cm==null||isNaN(cm))return '—';
+ const v=metric?cm:cm/2.54;
+ if(v<0.05)return '0';
+ return v<10?v.toFixed(1):String(Math.round(v));
+}
+function unitS(){return metric?'cm':'in'}
+function snowTxt(cm){return cm==null?'—':`${snowVal(cm)} ${unitS()}`}
+function rangeTxt(lo,hi){
+ if(lo==null||hi==null)return '—';
+ const a=snowVal(lo),b=snowVal(hi);
+ return a===b?`${a} ${unitS()}`:`${a}–${b} ${unitS()}`;
+}
+const dayFmt=new Intl.DateTimeFormat('en-CA',{timeZone:TZ});
+function dayKey(sec){return dayFmt.format(new Date(sec*1000))}
+function labelDay(key){return new Date(key+'T12:00:00Z').toLocaleDateString(undefined,{weekday:'short',timeZone:'UTC'})}
+function hourLabel(sec){return new Date(sec*1000).toLocaleTimeString([],{hour:'numeric',timeZone:TZ})}
+function sky(code){
+ if(code===0)return 'Clear';if(code<=3)return 'Clouds';if(code===45||code===48)return 'Fog';if(code>=71&&code<=77)return 'Snow';if(code>=85&&code<=86)return 'Snow showers';if(code>=51&&code<=67)return 'Rain / drizzle';if(code>=80&&code<=82)return 'Showers';if(code>=95)return 'Thunderstorm';return 'Mixed conditions';
+}
+
+/* ---------- snowfall engine ---------- */
+// Snow-to-liquid ratio by 2 m air temperature (°C). Rule-of-thumb values for mountain snow.
+const SLR=[[-15,20],[-10,16],[-6,14],[-3,12],[-1,10],[0,8],[1,6],[3,5]];
+function slr(t){
+ if(t<=SLR[0][0])return SLR[0][1];
+ for(let i=1;i<SLR.length;i++){
+  if(t<=SLR[i][0]){const [t0,r0]=SLR[i-1],[t1,r1]=SLR[i];return r0+(r1-r0)*(t-t0)/(t1-t0)}
+ }
+ return SLR[SLR.length-1][1];
+}
+// Share of precipitation falling as snow when a model gives no snowfall field.
+function snowFrac(t){return t<=0.5?1:t>=2.5?0:(2.5-t)/2}
+function pct(a,p){
+ const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);
+ return s[lo]+(s[hi]-s[lo])*(i-lo);
+}
+function avg(a){return a.reduce((x,y)=>x+y,0)/a.length}
+
+// One deterministic model -> hourly snowfall (cm) with Colorado ratio, plus Open-Meteo's raw 7:1 value.
+function detHourly(h,model){
+ const g=n=>h[n]??h[n+'_'+model]??null;
+ const T=g('temperature_2m'),P=g('precipitation'),Sn=g('snowfall');
+ const n=h.time.length,adj=new Array(n).fill(null),raw=new Array(n).fill(null);
+ for(let i=0;i<n;i++){
+  const t=T?T[i]:null;if(t==null)continue;
+  let we=null; // liquid-equivalent snow, mm. Open-Meteo snowfall = 0.7 cm per mm of water.
+  if(Sn&&Sn[i]!=null)we=Sn[i]/0.7;
+  else if(P&&P[i]!=null)we=P[i]*snowFrac(t);
+  if(we==null)continue;
+  adj[i]=we*slr(t)/10;
+  raw[i]=Sn&&Sn[i]!=null?Sn[i]:null;
+ }
+ return {times:h.time,adj,raw};
+}
+// Ensemble response -> one hourly snowfall array per member.
+function ensMembers(h){
+ const out=[],n=h.time.length;
+ for(const k of Object.keys(h)){
+  if(!k.startsWith('precipitation'))continue;
+  const suf=k.slice('precipitation'.length),P=h[k],T=h['temperature_2m'+suf];
+  if(!Array.isArray(P)||!Array.isArray(T))continue;
+  const adj=new Array(n).fill(null);
+  for(let i=0;i<n;i++)if(P[i]!=null&&T[i]!=null)adj[i]=P[i]*snowFrac(T[i])*slr(T[i])/10;
+  out.push(adj);
+ }
+ return out;
+}
+function sumWin(times,arr,startMs,hours){
+ const i0=times.findIndex(t=>t*1000>startMs);
+ if(i0<0||i0+hours>arr.length)return null;
+ let s=0;
+ for(let i=i0;i<i0+hours;i++){const v=arr[i];if(v==null)return null;s+=v}
+ return s;
+}
+function dailyTotals(times,arr){
+ const o={};
+ times.forEach((t,i)=>{if(arr[i]==null)return;const k=dayKey(t);(o[k]??={s:0,c:0});o[k].s+=arr[i];o[k].c++});
+ return o;
+}
+function agreement(vals){
+ if(vals.length<2)return {t:'Limited data',c:'caution'};
+ const mx=Math.max(...vals),mn=Math.min(...vals),mean=avg(vals),sp=mx-mn;
+ if(sp<=Math.max(2.5,.35*mean))return {t:'Models agree',c:'good'};
+ if(sp<=Math.max(8,.75*mean))return {t:'Some disagreement',c:'caution'};
+ return {t:'Models disagree',c:'caution'};
+}
+function analyze(key){
+ const start=Date.now(),rows=[],pools=WINS.map(()=>[]);
+ const addDet=(type,label,h,id)=>{
+  const d=detHourly(h,id);
+  rows.push({type,label,
+   win:WINS.map(w=>({adj:sumWin(d.times,d.adj,start,w.h),raw:sumWin(d.times,d.raw,start,w.h)})),
+   daily:dailyTotals(d.times,d.adj)});
+ };
+ DET.forEach(m=>{const r=S.det[key]?.[m.id];if(r?.hourly)addDet('det',m.label,r.hourly,m.id)});
+ const bm=S.bm[key];if(bm?.hourly)addDet('blend','Open-Meteo blend',bm.hourly,'best_match');
+ ENS.forEach(m=>{
+  const r=S.ens[key]?.[m.id];if(!r?.hourly)return;
+  const mem=ensMembers(r.hourly);if(!mem.length)return;
+  const times=r.hourly.time;
+  const win=WINS.map((w,wi)=>{
+   const tot=mem.map(a=>sumWin(times,a,start,w.h)).filter(v=>v!=null);
+   tot.forEach(v=>pools[wi].push(v));
+   return tot.length?{med:pct(tot,.5),lo:pct(tot,.1),hi:pct(tot,.9),n:tot.length}:null;
+  });
+  rows.push({type:'ens',label:m.label,win,members:mem.length});
+ });
+ const det=rows.filter(r=>r.type==='det'),ens=rows.filter(r=>r.type==='ens'),blend=rows.find(r=>r.type==='blend');
+ const sum=WINS.map((w,wi)=>{
+  let e=det.map(r=>r.win[wi].adj).filter(v=>v!=null).concat(ens.map(r=>r.win[wi]?.med).filter(v=>v!=null));
+  if(!e.length&&blend&&blend.win[wi].adj!=null)e=[blend.win[wi].adj];
+  if(!e.length)return null;
+  const likely=avg(e);
+  let lo=Math.min(...e),hi=Math.max(...e);
+  if(pools[wi].length>=20){lo=pct(pools[wi],.1);hi=pct(pools[wi],.9)}
+  return {likely,lo:Math.min(lo,likely),hi:Math.max(hi,likely),ag:agreement(e),n:e.length};
+ });
+ const dk=(S.bm[key]?.daily?.time||[]).slice(0,7).map(dayKey);
+ const daily=dk.map(k=>{
+  let v=det.map(r=>r.daily[k]).filter(x=>x&&x.c>=18).map(x=>x.s);
+  if(!v.length&&blend){const x=blend.daily[k];if(x&&x.c>=18)v=[x.s]}
+  return v.length?{likely:avg(v),lo:Math.min(...v),hi:Math.max(...v)}:null;
+ });
+ return {rows,sum,daily,detCount:det.length,ensMembers:ens.reduce((a,r)=>a+r.members,0)};
+}
+
+/* ---------- rendering ---------- */
+function firstIdx(times){const i=times.findIndex(t=>t*1000>Date.now());return i<0?0:i}
+function render(){
+ const b=S.bm.base.current,m=S.bm.mid.current,p=S.bm.peak.current;
+ for(const [key,c] of [['base',b],['mid',m],['peak',p]]){
+  $(key+'Temp').textContent=temp(c.temperature_2m);
+  $(key+'Feels').textContent=`Feels like ${temp(c.apparent_temperature)}`;
+  $(key+'Sky').textContent=sky(c.weather_code);
+ }
+ A={peak:analyze('peak'),mid:analyze('mid')};
+ const an=A[elev],pt=points[elev];
+ const ph=S.bm.peak.hourly,i0p=firstIdx(ph.time);
+ const eh=S.bm[elev].hourly,i0=firstIdx(eh.time);
+ const pd=S.bm.peak.daily;
+
+ $('outlookTitle').textContent=`Snowfall outlook · ${pt.label} (${pt.ft} ft)`;
+ document.querySelectorAll('[data-elev]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.elev===elev));
+
+ // window tiles
+ $('wins').innerHTML=WINS.map((w,i)=>{
+  const s=an.sum[i];
+  if(!s)return `<div class="win"><div class="metric-label">${w.label}</div><div class="metric">—</div><div class="range">Not enough model data</div></div>`;
+  return `<div class="win"><div class="metric-label">${w.label}</div><div class="metric">${snowTxt(s.likely)}</div><div class="range">Range ${rangeTxt(s.lo,s.hi)}</div><div class="tag ${s.ag.c}" style="margin-top:6px">${s.ag.t}</div></div>`;
+ }).join('');
+
+ // wind, freezing level, visibility, sources
+ $('wind').textContent=speed(p.wind_speed_10m);$('gust').textContent=`Gusts ${speed(p.wind_gusts_10m)}`;
+ const vis=ph.visibility?.[i0p]??10000;
+ $('visibility').textContent=distance(vis);
+ const fls=(ph.freezing_level_height||[]).slice(i0p,i0p+24).filter(v=>v!=null);
+ if(fls.length){
+  const now=fls[0],lo=Math.min(...fls),hi=Math.max(...fls);
+  $('fl').textContent=height(now);
+  $('flSub').textContent=`Next 24h: ${height(lo)} – ${height(hi)}. ${now>points.base.elevation?'Above base: rain or mix possible low on the mountain.':'At or below base: snow likely to base if precipitation falls.'}`;
+ }else{$('fl').textContent='—';$('flSub').textContent='Rain/snow line unavailable'}
+ $('srcCount').textContent=`${an.detCount}/${DET.length}`;
+ $('srcSub').textContent=`Weather models${an.ensMembers?` · ${an.ensMembers} ensemble members`:' · ensemble unavailable'}`;
+
+ // daily cards
+ const dTimes=pd.time.slice(0,7),dm=S.bm[elev].daily;
+ $('daysSub').textContent=`Likely daily snowfall with low–high across models, at ${pt.label.toLowerCase()} (${pt.ft} ft). Calendar days, Mountain Time.`;
+ $('days').innerHTML=dTimes.map((t,i)=>{
+  const dv=an.daily[i];
+  return `<div class="day"><b>${labelDay(dayKey(t))}</b><div class="snow">${dv?snowTxt(dv.likely):'—'}</div><small>${dv?rangeTxt(dv.lo,dv.hi):'No data'}</small><small>${temp(dm.temperature_2m_max[i])} / ${temp(dm.temperature_2m_min[i])}</small><small>Wind ${speed(dm.wind_speed_10m_max[i])}</small><small>Precip. ${dm.precipitation_probability_max?.[i]??'—'}%</small></div>`;
+ }).join('');
+
+ // model comparison table
+ let tb=`<thead><tr><th>Model</th>${WINS.map(w=>`<th>${w.label.replace('Next ','')}</th>`).join('')}</tr></thead><tbody>`;
+ for(const r of an.rows){
+  const name=r.type==='ens'?`${r.label} <small>${r.members} members · median, 10–90%</small>`:r.type==='blend'?`${r.label} <small>Open-Meteo default model blend</small>`:r.label;
+  tb+=`<tr><td>${name}</td>`+WINS.map((w,i)=>{
+   const c=r.win[i];
+   if(r.type==='ens')return c?`<td>${snowTxt(c.med)}<small>${rangeTxt(c.lo,c.hi)}</small></td>`:'<td>—</td>';
+   return c.adj==null?'<td>—</td>':`<td>${snowTxt(c.adj)}<small>${c.raw!=null?`7:1 raw ${snowTxt(c.raw)}`:''}</small></td>`;
+  }).join('')+'</tr>';
+ }
+ const sm=an.sum;
+ tb+=`<tr><td><b>SnowLab estimate</b></td>${WINS.map((w,i)=>sm[i]?`<td><b>${snowTxt(sm[i].likely)}</b><small>${rangeTxt(sm[i].lo,sm[i].hi)}</small></td>`:'<td>—</td>').join('')}</tr></tbody>`;
+ $('models').innerHTML=tb;
+
+ // hourly strip (every 3 hours)
+ const slots=[];for(let k=0;k<6;k++){const i=i0+k*3;if(i<eh.time.length)slots.push(i)}
+ $('hourSub').textContent=`${pt.label} temperature, wind, precipitation chance and snowfall (Colorado ratio) every 3 hours. Snow is the amount over the preceding hour.`;
+ const hd=detHourly(eh,'best_match');
+ $('hourly').innerHTML=slots.length?slots.map(i=>`<div class="hour"><strong>${hourLabel(eh.time[i])}</strong><div class="big">${temp(eh.temperature_2m[i])}</div><small>${sky(eh.weather_code[i])}</small><small>Wind ${speed(eh.wind_speed_10m[i])}</small><small>Gust ${speed(eh.wind_gusts_10m[i])}</small><small>Snow ${snowTxt(hd.adj[i]||0)}</small><small>Precip. ${eh.precipitation_probability[i]??'—'}%</small></div>`).join(''):'<div class="muted">Hourly outlook unavailable.</div>';
+
+ // outlook text
+ const maxWind=Math.max(...pd.wind_speed_10m_max.slice(0,2)),maxGust=Math.max(...pd.wind_gusts_10m_max.slice(0,2));
+ const precip=pd.precipitation_probability_max?.[0]??0;
+ const s48=an.sum[1],s5=an.sum[2];
+ const l48=s48?s48.likely:0,h48=s48?s48.hi:0,l5=s5?s5.likely:0;
+ $('windRisk').textContent=maxGust>=55?'High gusts possible':maxWind>=30?'Breezy':'Lower wind forecast';
+ $('windRisk').className=maxGust>=55?'caution':'good';
+ $('snowRisk').textContent=l48>=25?'Significant snow forecast':l48>=10?'Notable snow forecast':l48>=2.5?'Some snow possible':(l5>=10?'Snow later this week':'Little snow forecast');
+ $('snowRisk').className=l48>=10||l5>=25?'good':'';
+ $('visRisk').textContent=vis<3000?'Reduced now':precip>=60?'May vary with precipitation':'Check webcams';
+ $('visRisk').className=vis<3000||precip>=60?'caution':'';
+ const ag=(s5||s48);
+ $('agreeRisk').textContent=ag?ag.ag.t:'—';$('agreeRisk').className=ag?ag.ag.c:'';
+ let summary;
+ if(!s48&&!s5)summary='Not enough model data to estimate snowfall right now. Try refreshing.';
+ else{
+  if(l48>=25)summary=`A significant snowfall signal: about ${snowTxt(l48)} is likely over the next 48 hours, with higher-end scenarios near ${snowTxt(h48)}.`;
+  else if(l48>=10)summary=`A meaningful snowfall signal: about ${snowTxt(l48)} is likely over the next 48 hours (range ${rangeTxt(s48.lo,s48.hi)}).`;
+  else if(l48>=2.5)summary=`Light to moderate snow: about ${snowTxt(l48)} is likely over the next 48 hours (range ${rangeTxt(s48.lo,s48.hi)}).`;
+  else summary='Little snowfall is forecast over the next 48 hours.';
+  if(s5&&l5>=10&&l5>l48*1.5)summary+=` More is possible later in the 5-day window: about ${snowTxt(l5)} likely in total (range ${rangeTxt(s5.lo,s5.hi)}).`;
+  if(ag&&ag.ag.c!=='good')summary+=' Models disagree on amounts or timing, so treat totals as a range rather than a single number.';
+ }
+ if(maxGust>=55)summary+=' Strong gusts may affect exposed terrain and lift operations; check resort notices.';
+ else if(maxWind>=30)summary+=' Expect breezier conditions on exposed upper-mountain terrain.';
+ if(vis<3000||precip>=60)summary+=' Visibility may be reduced at times; check webcams before heading out.';
+ summary+=' Confirm observed totals with the resort report.';
+ $('assessment').textContent=summary;
+ $('advice').textContent=advice[focus];
+ const loaded=`${an.detCount}/${DET.length} models${an.ensMembers?` + ${an.ensMembers} ensemble members`:''}`;
+ $('updated').textContent=`Updated ${new Date().toLocaleString()} · ${loaded} · Base, mid-mountain and summit`;
+}
+
+/* ---------- data loading ---------- */
+async function getJSON(url){
+ const r=await fetch(url);
+ if(!r.ok)throw new Error('Forecast service returned '+r.status);
+ return await r.json();
+}
+function baseParams(pt){return {latitude:pt.lat,longitude:pt.lon,elevation:pt.elevation,timezone:TZ,timeformat:'unixtime',forecast_days:'8',temperature_unit:'celsius',wind_speed_unit:'kmh',precipitation_unit:'mm'}}
+function fetchBM(pt){
+ const p=new URLSearchParams({...baseParams(pt),
+  current:'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m',
+  hourly:'temperature_2m,weather_code,snowfall,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,visibility,freezing_level_height',
+  daily:'temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,precipitation_probability_max'});
+ return getJSON('https://api.open-meteo.com/v1/forecast?'+p);
+}
+function fetchDet(pt,model){
+ const p=new URLSearchParams({...baseParams(pt),models:model,hourly:'temperature_2m,precipitation,snowfall'});
+ return getJSON('https://api.open-meteo.com/v1/forecast?'+p);
+}
+function fetchEns(pt,model){
+ const p=new URLSearchParams({...baseParams(pt),models:model,hourly:'temperature_2m,precipitation'});
+ return getJSON('https://ensemble-api.open-meteo.com/v1/ensemble?'+p);
+}
+async function load(){
+ $('refresh').disabled=true;$('refresh').textContent='Loading…';$('updated').textContent='Fetching base, mid-mountain and summit forecasts from multiple models…';
+ const N={bm:{},det:{mid:{},peak:{}},ens:{mid:{},peak:{}}},jobs=[];
+ const add=(promise,assign)=>jobs.push(promise.then(assign).catch(e=>console.warn('SnowLab request failed:',e.message)));
+ for(const k of ['base','mid','peak'])add(fetchBM(points[k]),v=>{N.bm[k]=v});
+ for(const k of ['mid','peak']){
+  for(const m of DET)add(fetchDet(points[k],m.id),v=>{N.det[k][m.id]=v});
+  for(const m of ENS)add(fetchEns(points[k],m.id),v=>{N.ens[k][m.id]=v});
+ }
+ try{
+  await Promise.all(jobs);
+  if(!N.bm.base||!N.bm.mid||!N.bm.peak)throw new Error('the core forecast could not be reached');
+  S=N;render();
+ }catch(e){$('updated').innerHTML=`<span class="error">Could not load forecast: ${e.message}. Check your connection and retry.</span>`}
+ finally{$('refresh').disabled=false;$('refresh').textContent='↻ Refresh forecast'}
+}
+
+/* ---------- events ---------- */
+$('refresh').addEventListener('click',load);
+$('refreshReport').addEventListener('click',()=>{
+ $('resortReport').src='https://www.steamboat.com/the-mountain/mountain-report?refresh='+Date.now();
+ $('reportUpdated').textContent='Report reloaded '+new Date().toLocaleTimeString();
+});
+$('units').addEventListener('click',()=>{metric=!metric;$('units').textContent=metric?'°C / cm':'°F / inches';$('units').setAttribute('aria-pressed',metric);if(S)render()});
+document.querySelectorAll('[data-focus]').forEach(btn=>btn.addEventListener('click',()=>{focus=btn.dataset.focus;document.querySelectorAll('[data-focus]').forEach(x=>x.setAttribute('aria-pressed',x===btn));$('advice').textContent=advice[focus]}));
+document.querySelectorAll('[data-elev]').forEach(btn=>btn.addEventListener('click',()=>{elev=btn.dataset.elev;if(S)render()}));
+load();
+$('reportUpdated').textContent='Loading official resort report…';
+$('resortReport').addEventListener('load',()=>{$('reportUpdated').textContent='Report loaded '+new Date().toLocaleTimeString()});
+/* Refresh forecast automatically when the page opens and every 30 minutes while open.
+   Resort report iframe is reloaded on open and every 30 minutes as well. */
+setInterval(()=>{
+ if(document.visibilityState==='visible'){
+  load();
+  $('resortReport').src='https://www.steamboat.com/the-mountain/mountain-report?refresh='+Date.now();
+  $('reportUpdated').textContent='Auto-refreshed '+new Date().toLocaleTimeString();
+ }
+},30*60*1000);
+</script>
+</body>
+</html>
